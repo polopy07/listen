@@ -1,0 +1,17 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>잠긴 페이지</title>
+<style>body{background:#140e0a;color:#e8dcc8;font:17px/1.5 sans-serif;max-width:420px;margin:15vh auto;padding:0 20px}input,button{font:inherit;width:100%;min-height:48px;margin-top:10px;border-radius:6px;border:1px solid #8a6328;padding:8px 12px;background:#2a1d13;color:#fff}button{background:#5b3d17}button:disabled{opacity:.45}</style>
+<form><label for="p">비밀번호</label><input id="p" autocapitalize="none" autocorrect="off" autocomplete="current-password" spellcheck="false"><button>열기</button><p id="m" role="status"></p></form>
+<script>
+const p=document.querySelector("#p"),m=document.querySelector("#m"),b=document.querySelector("button");let busy=false;
+// 틀리면 1분 기다린다. 이 브라우저에서만 막는다. 파일을 받아 가서 푸는 것은 긴 비밀번호가 막는다.
+const left=()=>Math.min(60,Math.ceil(((+localStorage.getItem("wait")||0)-Date.now())/1000));
+function wait(){const n=left();b.disabled=n>0;if(n>0){m.textContent="비밀번호가 틀렸다. "+n+"초 뒤에 다시 할 수 있다.";setTimeout(wait,250)}else m.textContent="다시 해도 된다."}
+async function open_(pw){if(busy||left()>0)return;busy=true;b.disabled=true;await unlock(pw);busy=false;if(left()<=0)b.disabled=false}
+async function unlock(pw){m.textContent="여는 중이다. 몇 초 걸린다.";let r;
+  try{const q=await fetch("page.bin");if(!q.ok)throw 0;r=new Uint8Array(await q.arrayBuffer())}catch{m.textContent="파일을 받지 못했다. 인터넷을 보고 다시 누른다.";return}
+  try{const k=await crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:r.slice(0,16),iterations:600000},await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]),{name:"AES-GCM",length:256},false,["decrypt"]);
+    const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:r.slice(16,28)},k,r.slice(28)));document.open();document.write(h);document.close()}
+  catch{localStorage.setItem("wait",Date.now()+60000);wait()}}
+document.querySelector("form").onsubmit=e=>{e.preventDefault();open_(p.value.trim().toLowerCase())};
+if(left()>0)wait();else if(location.hash.length>1)open_(location.hash.slice(1));
+</script></html>
