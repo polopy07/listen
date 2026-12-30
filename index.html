@@ -10,8 +10,8 @@ async function open_(pw){if(busy||left()>0)return;busy=true;b.disabled=true;awai
 async function unlock(pw){m.textContent="여는 중이다. 몇 초 걸린다.";let r;
   try{const q=await fetch("page.bin");if(!q.ok)throw 0;r=new Uint8Array(await q.arrayBuffer())}catch{m.textContent="파일을 받지 못했다. 인터넷을 보고 다시 누른다.";return}
   try{const k=await crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:r.slice(0,16),iterations:600000},await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]),{name:"AES-GCM",length:256},false,["decrypt"]);
-    const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:r.slice(16,28)},k,r.slice(28)));document.open();document.write(h);document.close()}
+    const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:r.slice(16,28)},k,r.slice(28)));sessionStorage.setItem("pw",pw);document.open();document.write(h);document.close()}
   catch{localStorage.setItem("wait",Date.now()+60000);wait()}}
 document.querySelector("form").onsubmit=e=>{e.preventDefault();open_(p.value.trim().toLowerCase())};
-if(left()>0)wait();else if(location.hash.length>1)open_(location.hash.slice(1));
+if(left()>0)wait();else{const k=location.hash.slice(1)||sessionStorage.getItem("pw");if(k)open_(k)}
 </script></html>
